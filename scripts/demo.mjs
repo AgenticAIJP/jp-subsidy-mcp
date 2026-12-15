@@ -10,6 +10,7 @@ import { RobotsChecker } from "../dist/robots.js";
 import { fixture, fixtureText, fakeFetch, fakeFirecrawl, NOW } from "../test/helpers.mjs";
 
 const fetch = fakeFetch([
+  ["/subsidies/id/a0WJ200000CDbpCMAT", { body: fixture("jgrants/detail-a0WJ200000CDbpCMAT.json") }],
   ["/subsidies?", { body: fixture("jgrants/list-digital.json") }],
   ["robots.txt", { body: fixtureText("robots/allow.txt") }],
 ]);

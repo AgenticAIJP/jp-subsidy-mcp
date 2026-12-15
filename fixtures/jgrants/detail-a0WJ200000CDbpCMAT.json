@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "type": "subsidy",
+    "resultset": {
+      "count": 1
+    }
+  },
+  "result": [
+    {
+      "acceptance_end_datetime": "2026-12-28T08:15:00.000Z",
+      "acceptance_start_datetime": "2026-06-23T23:30:00.000Z",
+      "id": "a0WJ200000CDbpCMAT",
+      "institution_name": null,
+      "name": "S-00009403",
+      "subsidy_max_limit": 200000,
+      "target_area_search": "福岡県",
+      "target_number_of_employees": "20名以下",
+      "title": "【久留米市】久留米市小規模事業者デジタル化支援補助金（令和８年度）",
+      "subsidy_catch_phrase": null,
+      "detail": "<p>【補助対象事業】</p><p>事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、デジタル技術を活用して業務効率化や経営課題の解決に取り組む事業を対象とします。</p><p>【補助対象者】</p><p>中小企業等経営強化法第２条第１項に規定する中小企業者のうち、おおむね常時使用する従業員の数が２０人（商業又はサービス業に属する事業を主たる事業として営む者については、５人）以下の事業者をいう。</p><p>（１）久留米市内に事業所を有すること</p><p>（２）市税を滞納していないこと</p><p>（３）久留米市中小企業DX促進診断事業を利用していること</p>",
+      "use_purpose": "設備整備・IT導入をしたい",
+      "industry": "建設業 / 製造業 / 情報通信業 / 卸売業、小売業 / 宿泊業、飲食サービス業 / 生活関連サービス業、娯楽業 / サービス業（他に分類されないもの）",
+      "target_area_detail": "久留米市",
+      "subsidy_rate": "1/2",
+      "front_subsidy_detail_page_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDbpCMAT",
+      "application_guidelines": [
+        {
+          "name": "R8久留米市小規模事業者デジタル化支援補助金交付要綱.pdf",
+          "data": "<base64 omitted in fixture>"
+        }
+      ],
+      "outline_of_grant": [],
+      "application_form": []
+    }
+  ]
+}

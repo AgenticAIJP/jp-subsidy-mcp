@@ -11,8 +11,15 @@ MCP サーバーです。締切（日本時間）、残り日数、対象者、�
 search_subsidies { keyword: "デジタル", prefecture: "福岡", municipality: "久留米市", employees: 10 }
 ```
 
-→ まず久留米市独自の制度（締切 2026-12-28 17:15、残り15日、上限20万円、従業員20名以下）、続いて対象になる
-国の制度が並びます。出力の全体は [examples/example-output.json](examples/example-output.json) にあります。
+→ まず久留米市独自の制度（締切 2026-12-28 17:15、残り15日、上限20万円）が出ます。この会社が本当に使えるかを
+左右する警告が2つ付きます。
+
+- **従業員数の上限は業種で変わる：** 原則20人ですが、商業・サービス業は5人です。10人の小売業やサービス業は
+  対象外です。`industry` を指定すると結果から外れます。
+- **事前の手続きが必要：** 市の DX 促進診断事業でアドバイザーの提案を受けた取組みだけが対象です。この事業を
+  使っていない会社は、今から始めても間に合いません。
+
+続いて対象になる国の制度が並びます。出力の全体は [examples/example-output.json](examples/example-output.json) にあります。
 
 ## なぜ作ったか
 
@@ -33,7 +40,7 @@ search_subsidies { keyword: "デジタル", prefecture: "福岡", municipality: 
 
 | ツール | 内容 |
 |---|---|
-| `search_subsidies` | メインの入口。Jグランツと自治体サイトを地域を考慮して検索し、都道府県・市町村・従業員数で絞り込み、募集中のものを締切の近い順に並べます。 |
+| `search_subsidies` | メインの入口。Jグランツと自治体サイトを地域を考慮して検索し、都道府県・市町村・従業員数・業種で絞り込み、事前に必要な手続きを警告し、募集中のものを締切の近い順に並べます。 |
 | `get_subsidy_detail` | Jグランツの1件の詳細：補助率、目的、業種、本文、募集要領などの資料名。 |
 | `search_local_notices` | 政府サイトに限った Firecrawl 検索。`kind`：`subsidy`（補助金）、`public_offering`（公募）、`tender`（入札公告）。 |
 | `extract_subsidy_page` | 公式ページや PDF 1件を Firecrawl の JSON 抽出で構造化します。 |
@@ -80,7 +87,7 @@ claude mcp add jp-subsidy -e FIRECRAWL_API_KEY=fc-YOUR_KEY -- node "$(pwd)/dist/
 
 ### 聞いてみる例
 
-- 久留米市で従業員10人の会社が使えるデジタル化の補助金は？締切が近い順に。
+- 久留米市で従業員10人の製造業の会社が使えるデジタル化の補助金は？締切が近い順に。事前に必要な手続きも教えて。
 - 長野県の省エネ補助金で、今募集しているものを一覧にして。
 - 福岡県が最近出した清掃業務の入札公告は？
 
@@ -97,14 +104,28 @@ claude mcp add jp-subsidy -e FIRECRAWL_API_KEY=fc-YOUR_KEY -- node "$(pwd)/dist/
   "days_left": 15,
   "eligible_applicants": ["従業員20名以下", "久留米市内に事業所を有する事業者", "..."],
   "employee_limit": 20,
-  "amount": { "max_yen": 200000, "rate": null, "text": "200,000円" },
+  "employee_limits": [                       // 業種で上限が違う場合
+    { "industries": [], "max": 20, "assumed": false, "text": "20人(商業又はサービス業…については、5人)以下" },
+    { "industries": ["wholesale", "retail", "service"], "max": 5, "assumed": false, "text": "..." }
+  ],
+  "prerequisites": [                         // 申請前に必要な手続き
+    { "text": "事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、...", "deadline": null }
+  ],
+  "amount": { "max_yen": 200000, "rate": "1/2", "text": "200,000円" },
   "purpose": "小規模事業者のデジタル化の取組に要する経費の一部を補助",
   "source_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDbpCMAT",
   "related_urls": ["https://www.city.kurume.fukuoka.jp/.../DXtebiki0514.pdf"],
   "attribution": "出典: Jグランツ（デジタル庁） / Source: jGrants, Digital Agency of Japan",
-  "warnings": []
+  "warnings": ["Needs a step before applying (事前の手続きが必要): ...", "Employee cap depends on industry: ..."]
 }
 ```
+
+**対象かどうかは絞り込みの目安で、判定ではありません。** 従業員数の上限は要件の文章から読み取ります。
+業種で上限が違うのに `industry`（`manufacturing_other`＝製造業その他、`wholesale`＝卸売業、`retail`＝小売業、
+`service`＝サービス業、`lodging_entertainment`＝宿泊業・娯楽業）を指定しない場合は、結果に残したまま警告を付けます。
+「小規模事業者」で上限20人とだけ書かれ内訳がない制度には、法律上の定義（商業・サービス業は5人）を当てはめ、
+`assumed: true` を付けます。事前申請・事前登録・計画認定・指定の支援事業の利用などは、申請の締切より早く
+締め切られることが多いため `prerequisites` に出します。申請前には必ず公式の募集要項を確認してください。
 
 和暦を含む日付（`令和8年12月28日` → `2026-12-28`）や金額の表記（`20万円` → `200000`、
 `1億5,000万円` → `150000000`）は自動で変換します。
@@ -139,6 +160,9 @@ npm run demo      # 記録済みデータで本物のサーバーを動かし、
 
 - Jグランツの検索キーワードは2文字以上が必要です。
 - `city.<名前>.lg.jp` のドメインは都道府県を含まないため、その Web 結果は都道府県で絞り込めません。
+- `search_subsidies` が Jグランツの詳細を読むのは上位5件だけです（`details: false` で省略できます）。
+  それ以外は一覧の情報だけです。事前手続きの期限は支援事業のページなど別の場所に載ることが多く、
+  `prerequisites[].deadline` は null になることがよくあります。
 - Web からの抽出の精度はページによります。日付が読めない場合や、政府ドメインと判定できない場合は `warnings` に記載します。
 
 ## ライセンス

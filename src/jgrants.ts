@@ -1,7 +1,15 @@
 import { parseEmployeeLimit } from "./amount.js";
+import {
+  checkEmployees,
+  detectPrerequisites,
+  parseEmployeeCaps,
+  prerequisiteWarnings,
+  smallBusinessCaps,
+  type Industry,
+} from "./eligibility.js";
 import { municipalityFromTitle, normalizePrefecture } from "./regions.js";
 import type { SubsidyRecord } from "./schema.js";
-import { daysUntil, toJstIso } from "./time.js";
+import { daysUntil, toJstDate, toJstIso } from "./time.js";
 
 /** Public, key-less API published by the Digital Agency: https://developers.digital.go.jp/documents/jgrants/api/ */
 export const JGRANTS_API = "https://api.jgrants-portal.go.jp/exp/v1/public";
@@ -105,6 +113,12 @@ export function normalizeJGrants(item: JGrantsListItem | JGrantsDetail, now: Dat
   const max = item.subsidy_max_limit && item.subsidy_max_limit > 0 ? item.subsidy_max_limit : null;
   const warnings: string[] = [];
   if (areas.length > 1 && !national) warnings.push(`Multiple target areas: ${areas.join(", ")}`);
+  const employeeLimit = parseEmployeeLimit(item.target_number_of_employees);
+  const detailText = [detail.detail, detail.target_area_detail].filter(Boolean).join("\n");
+  let caps = parseEmployeeCaps(detailText);
+  if (!caps.length && employeeLimit === 20 && /小規模事業者/.test(`${item.title}\n${detailText}`)) caps = smallBusinessCaps();
+  const prerequisites = detectPrerequisites(detail.detail);
+  warnings.push(...prerequisiteWarnings(prerequisites, toJstDate(now.toISOString())!));
 
   return {
     id: item.id,
@@ -123,7 +137,9 @@ export function normalizeJGrants(item: JGrantsListItem | JGrantsDetail, now: Dat
     eligible_applicants: [detail.industry, item.target_number_of_employees]
       .filter((x): x is string => typeof x === "string" && x.length > 0)
       .map((x) => (/^\d+名以下$/.test(x) ? `従業員${x}` : x)),
-    employee_limit: parseEmployeeLimit(item.target_number_of_employees),
+    employee_limit: employeeLimit,
+    employee_limits: caps,
+    prerequisites,
     amount: {
       max_yen: max,
       rate: detail.subsidy_rate ?? null,
@@ -143,6 +159,7 @@ export interface RegionFilter {
   municipality?: string | null;
   includeNational?: boolean;
   employees?: number | null;
+  industry?: Industry | null;
 }
 
 /**
@@ -150,11 +167,29 @@ export interface RegionFilter {
  * the prefecture's own, and municipal ones only for the named municipality.
  */
 export function matchesRegion(r: SubsidyRecord, f: RegionFilter): boolean {
-  if (f.employees != null && r.employee_limit != null && f.employees > r.employee_limit) return false;
+  if (!checkEmployees(r.employee_limits, r.employee_limit, f.employees, f.industry).keep) return false;
   if (r.area.scope === "national") return f.includeNational !== false;
   if (f.prefecture && r.area.prefecture && r.area.prefecture !== f.prefecture) return false;
   if (r.area.scope === "municipality" && f.municipality && r.area.municipality) {
     return r.area.municipality.includes(f.municipality) || f.municipality.includes(r.area.municipality);
   }
   return true;
+}
+
+/**
+ * Applies the employee check to records and returns copies, each with a warning when the cap depends
+ * on an industry the caller did not give. Records over every possible cap are dropped.
+ */
+export function filterByEmployees(
+  records: SubsidyRecord[],
+  employees: number | null | undefined,
+  industry: Industry | null | undefined,
+): SubsidyRecord[] {
+  const out: SubsidyRecord[] = [];
+  for (const r of records) {
+    const v = checkEmployees(r.employee_limits, r.employee_limit, employees, industry);
+    if (!v.keep) continue;
+    out.push(v.warning && !r.warnings.includes(v.warning) ? { ...r, warnings: [...r.warnings, v.warning] } : r);
+  }
+  return out;
 }

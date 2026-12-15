@@ -1,6 +1,6 @@
 {
   "name": "jp-subsidy-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that finds Japanese national and local-government (自治体) subsidies and public notices, returning structured JSON. jGrants public API + Firecrawl.",
   "homepage": "https://github.com/AgenticAIJP/jp-subsidy-mcp#readme",
   "repository": {

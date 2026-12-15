@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INDUSTRIES } from "./eligibility.js";
 
 export const AmountSchema = z.object({
   max_yen: z.number().nullable().describe("Upper limit in yen; null when the source gives no fixed cap"),
@@ -22,6 +23,19 @@ export const SubsidyRecordSchema = z.object({
   days_left: z.number().nullable(),
   eligible_applicants: z.array(z.string()),
   employee_limit: z.number().nullable().describe("Max employees, e.g. 300 for 300名以下; null for no limit or unknown"),
+  employee_limits: z
+    .array(
+      z.object({
+        industries: z.array(z.enum(INDUSTRIES)).describe("Industry groups this cap applies to; empty = everyone else"),
+        max: z.number(),
+        text: z.string().describe("Requirement text the cap was read from"),
+        assumed: z.boolean().describe("true when taken from the legal 小規模事業者 definition, not from the program's own text"),
+      }),
+    )
+    .describe("Industry-specific employee caps, when the program has them"),
+  prerequisites: z
+    .array(z.object({ text: z.string(), deadline: z.string().nullable() }))
+    .describe("Steps required before applying (事前申請・事前登録・計画認定・指定事業の利用など), as written"),
   amount: AmountSchema,
   purpose: z.string().nullable(),
   contact: z.string().nullable(),
@@ -73,6 +87,13 @@ export const EXTRACTION_SCHEMA = {
     subsidy_rate: { type: "string", description: "Subsidy rate as written (補助率), e.g. 1/2" },
     purpose: { type: "string", description: "What it pays for, one sentence (対象経費・目的)" },
     contact: { type: "string", description: "Contact department and phone as written (問い合わせ先)" },
+    prerequisites: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Steps that must be done before applying (事前申請・事前登録・計画の認定・指定の支援事業やアドバイザーの利用など), " +
+        "one per item, as written, including any deadline for that step",
+    },
   },
   required: ["is_subsidy_page", "title"],
 } as const;
@@ -92,4 +113,5 @@ export type Extracted = {
   subsidy_rate?: string;
   purpose?: string;
   contact?: string;
+  prerequisites?: string[];
 };

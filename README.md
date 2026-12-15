@@ -12,8 +12,15 @@ amount, and the official source URL.
 search_subsidies { keyword: "デジタル", prefecture: "福岡", municipality: "久留米市", employees: 10 }
 ```
 
-→ the city's own program first (deadline 2026-12-28 17:15 JST, 15 days left, up to ¥200,000,
-20 employees or fewer), then the national programs that also apply. Full output:
+→ the city's own program first (deadline 2026-12-28 17:15 JST, 15 days left, up to ¥200,000), with
+two warnings that decide whether this company can really use it:
+
+- **Employee cap depends on industry:** 20 in principle, but 5 for commerce and services. A 10-person
+  shop or service business is not eligible. Pass `industry` to filter it out.
+- **A prior step is required:** only projects proposed by an adviser through the city's DX diagnosis
+  program qualify, so a company that hasn't used that program can't start now.
+
+The national programs that also apply follow. Full output:
 [examples/example-output.json](examples/example-output.json).
 
 ## Why
@@ -37,7 +44,7 @@ deadline, and the official page fills in eligibility, purpose and contact.
 
 | Tool | What it does |
 |---|---|
-| `search_subsidies` | Main entry. Region-aware search across jGrants and municipal sites; filters by prefecture, municipality and employee count; ranks open programs by nearest deadline. |
+| `search_subsidies` | Main entry. Region-aware search across jGrants and municipal sites; filters by prefecture, municipality, employee count and industry; flags steps required before applying; ranks open programs by nearest deadline. |
 | `get_subsidy_detail` | Full jGrants record: rate, purpose, industries, detail text, names of the guideline documents. |
 | `search_local_notices` | Firecrawl search limited to government sites. `kind`: `subsidy` (補助金), `public_offering` (公募), `tender` (入札公告). |
 | `extract_subsidy_page` | Turns one official page or PDF into a structured record with Firecrawl JSON extraction. |
@@ -84,7 +91,7 @@ Self-hosted Firecrawl: set `FIRECRAWL_API_URL` instead of, or as well as, `FIREC
 
 ### Try asking
 
-- 久留米市で従業員10人の会社が使えるデジタル化の補助金は？締切が近い順に。
+- 久留米市で従業員10人の製造業の会社が使えるデジタル化の補助金は？締切が近い順に。事前に必要な手続きも教えて。
 - 長野県の省エネ補助金で、今募集しているものを一覧にして。
 - What tenders (入札公告) for cleaning services did Fukuoka Prefecture post recently?
 
@@ -101,14 +108,29 @@ Self-hosted Firecrawl: set `FIRECRAWL_API_URL` instead of, or as well as, `FIREC
   "days_left": 15,
   "eligible_applicants": ["従業員20名以下", "久留米市内に事業所を有する事業者", "..."],
   "employee_limit": 20,
-  "amount": { "max_yen": 200000, "rate": null, "text": "200,000円" },
+  "employee_limits": [                       // when the cap differs by industry
+    { "industries": [], "max": 20, "assumed": false, "text": "20人(商業又はサービス業…については、5人)以下" },
+    { "industries": ["wholesale", "retail", "service"], "max": 5, "assumed": false, "text": "..." }
+  ],
+  "prerequisites": [                         // steps required before applying
+    { "text": "事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、...", "deadline": null }
+  ],
+  "amount": { "max_yen": 200000, "rate": "1/2", "text": "200,000円" },
   "purpose": "小規模事業者のデジタル化の取組に要する経費の一部を補助",
   "source_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDbpCMAT",
   "related_urls": ["https://www.city.kurume.fukuoka.jp/.../DXtebiki0514.pdf"],
   "attribution": "出典: Jグランツ（デジタル庁） / Source: jGrants, Digital Agency of Japan",
-  "warnings": []
+  "warnings": ["Needs a step before applying (事前の手続きが必要): ...", "Employee cap depends on industry: ..."]
 }
 ```
+
+**Eligibility is a filter, not a verdict.** Employee caps are read from the requirement text. When a
+cap differs by industry and you don't pass `industry` (`manufacturing_other`, `wholesale`, `retail`,
+`service`, `lodging_entertainment`), the program stays in the results with a warning. When a program
+names 小規模事業者 with a cap of 20 and gives no breakdown, the legal definition (5 for commerce and
+services) is applied and marked `assumed: true`. Steps such as 事前申請, 事前登録, plan approval (計画認定)
+or use of a designated support program are listed in `prerequisites`, because they often close before
+the application deadline. Always read the official guidelines before applying.
 
 Japanese dates are normalized, including the Reiwa calendar (`令和8年12月28日` → `2026-12-28`),
 and money text is parsed into yen (`20万円` → `200000`, `1億5,000万円` → `150000000`).
@@ -145,6 +167,9 @@ npm run demo      # runs the real server on the fixtures and prints what Claude 
 
 - jGrants requires a keyword of at least 2 characters.
 - `city.<name>.lg.jp` hosts don't encode the prefecture, so those web results are not filtered by prefecture.
+- `search_subsidies` reads the jGrants detail of the top 5 hits only (set `details: false` to skip it);
+  other records have only the list data. Dates of prior steps are often published elsewhere (for example
+  on the support program's own page), so `prerequisites[].deadline` is frequently null.
 - Web extraction quality depends on the page. Records from the web carry `warnings` when a date
   can't be parsed or the host isn't a recognized government domain.
 

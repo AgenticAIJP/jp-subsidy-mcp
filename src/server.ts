@@ -1,12 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { JGrantsClient, matchesRegion, normalizeJGrants, type FetchLike } from "./jgrants.js";
+import { INDUSTRIES, INDUSTRY_LABELS } from "./eligibility.js";
+import { JGrantsClient, filterByEmployees, matchesRegion, normalizeJGrants, type FetchLike } from "./jgrants.js";
 import { normalizePrefecture } from "./regions.js";
 import { RobotsChecker } from "./robots.js";
 import { NoticeSchema, SourceStatusSchema, SubsidyRecordSchema, type SubsidyRecord } from "./schema.js";
 import { extractSubsidyPage, searchGovernmentPages, type FirecrawlLike, NOTICE_TERMS } from "./web.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export interface ServerDeps {
   jgrants?: JGrantsClient;
@@ -44,10 +45,21 @@ export function mergeRecords(jg: SubsidyRecord[], web: SubsidyRecord[]): Subsidy
       continue;
     }
     j.related_urls.push(w.source_url);
-    j.purpose ??= w.purpose;
+    j.purpose = w.purpose ?? j.purpose; // jGrants use_purpose is a broad category; the page says what it pays for
     j.contact ??= w.contact;
     j.amount = { ...j.amount, rate: j.amount.rate ?? w.amount.rate };
     for (const e of w.eligible_applicants) if (!j.eligible_applicants.includes(e)) j.eligible_applicants.push(e);
+    j.employee_limit ??= w.employee_limit;
+    // Caps read from the program's own text beat the assumed 小規模事業者 definition.
+    if (!j.employee_limits.length || (j.employee_limits.some((c) => c.assumed) && w.employee_limits.some((c) => !c.assumed))) {
+      if (w.employee_limits.length) j.employee_limits = w.employee_limits;
+    }
+    const known = new Set(j.prerequisites.map((p) => p.text));
+    const added = w.prerequisites.filter((p) => !known.has(p.text));
+    if (added.length) {
+      j.prerequisites = [...j.prerequisites, ...added];
+      for (const wa of w.warnings) if (/^Needs a step|^The prior step/.test(wa) && !j.warnings.includes(wa)) j.warnings.push(wa);
+    }
     if (w.deadline && j.deadline && !j.deadline.startsWith(w.deadline)) {
       j.warnings.push(`The official page gives deadline ${w.deadline}; jGrants says ${j.deadline.slice(0, 10)}. Check the page.`);
     }
@@ -113,10 +125,21 @@ export function createServer(deps: ServerDeps = {}): McpServer {
         prefecture: PrefectureArg,
         municipality: MunicipalityArg,
         employees: z.number().int().positive().optional().describe("Number of employees, to drop programs with a lower cap"),
+        industry: z
+          .enum(INDUSTRIES)
+          .optional()
+          .describe(
+            "Main industry, for programs whose employee cap differs by industry (e.g. 小規模事業者: 20, but 5 for commerce/services). " +
+              INDUSTRIES.map((i) => `${i}=${INDUSTRY_LABELS[i]}`).join(", "),
+          ),
         accepting_only: z.boolean().default(true).describe("Only programs open for applications now"),
         include_national: z.boolean().default(true).describe("Include nationwide (全国) programs"),
         include_web: z.boolean().default(true).describe("Also search municipal websites with Firecrawl when a key is set"),
         web_extract: z.boolean().default(true).describe("Scrape each web hit into structured fields (uses more Firecrawl credits)"),
+        details: z
+          .boolean()
+          .default(true)
+          .describe("Read the jGrants detail of the top hits for industry-specific caps and prior steps (up to 5 extra requests)"),
         limit: z.number().int().min(1).max(50).default(10),
       }),
       outputSchema: z.object({
@@ -141,18 +164,27 @@ export function createServer(deps: ServerDeps = {}): McpServer {
 
       const jgPromise = jgrants
         .list(args.keyword, args.accepting_only)
-        .then((items) =>
-          items
+        .then(async (items) => {
+          const inRegion = items
             .map((i) => normalizeJGrants(i, t))
             .filter((r) =>
-              matchesRegion(r, {
-                prefecture,
-                municipality: args.municipality,
-                includeNational: args.include_national,
-                employees: args.employees,
-              }),
-            ),
-        )
+              matchesRegion(r, { prefecture, municipality: args.municipality, includeNational: args.include_national }),
+            );
+          if (!args.details) return inRegion;
+          // The list API has no eligibility text, so read the detail of the likeliest hits.
+          const top = new Set(rank(inRegion, args.municipality).slice(0, 5).map((r) => r.id));
+          return Promise.all(
+            inRegion.map(async (r) => {
+              if (!top.has(r.id)) return r;
+              try {
+                const d = await jgrants.detail(r.id);
+                return d ? normalizeJGrants(d, t) : r;
+              } catch {
+                return r;
+              }
+            }),
+          );
+        })
         .catch((e: unknown) => {
           sources.jgrants.error = e instanceof Error ? e.message : String(e);
           return [] as SubsidyRecord[];
@@ -191,8 +223,11 @@ export function createServer(deps: ServerDeps = {}): McpServer {
       const [jg, web] = await Promise.all([jgPromise, webPromise]);
       sources.jgrants.count = jg.length;
       sources.web.count = web.length;
-      const merged = mergeRecords(jg, web);
+      const merged = filterByEmployees(mergeRecords(jg, web), args.employees, args.industry);
       const results = rank(merged, args.municipality).slice(0, args.limit);
+      if (results.some((r) => r.prerequisites.length)) {
+        notes.push("Some programs need a step before applying (see prerequisites). Check those first: they can close earlier than the deadline.");
+      }
 
       return asResult({
         query: { ...args, prefecture },

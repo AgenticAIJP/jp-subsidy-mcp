@@ -9,6 +9,7 @@ import { fixture, fixtureText, fakeFetch, fakeFirecrawl, NOW } from "./helpers.m
 async function connect({ withFirecrawl = true, robotsTxt = "robots/allow.txt" } = {}) {
   const fetch = fakeFetch([
     ["/subsidies/id/a0WJ200000CDMSsMAP", { body: fixture("jgrants/detail-a0WJ200000CDMSsMAP.json") }],
+    ["/subsidies/id/a0WJ200000CDbpCMAT", { body: fixture("jgrants/detail-a0WJ200000CDbpCMAT.json") }],
     ["/subsidies?", { body: fixture("jgrants/list-digital.json") }],
     ["robots.txt", { body: fixtureText(robotsTxt) }],
   ]);
@@ -116,5 +117,40 @@ test("a program found on both jGrants and the city's page is merged, keeping the
   assert.match(kurume.related_urls[0], /city\.kurume\.fukuoka\.jp/);
   assert.ok(kurume.eligible_applicants.includes("久留米市内に事業所を有する事業者"));
   assert.match(kurume.purpose, /デジタル化/);
-  assert.deepEqual(kurume.warnings, [], "deadlines agree");
+  assert.ok(!kurume.warnings.some((w) => w.startsWith("The official page gives deadline")), "deadlines agree");
+});
+
+test("a 10-person business with no industry still sees Kurume, flagged as industry-dependent and needing a prior step", async () => {
+  const { client } = await connect();
+  const res = await client.callTool({
+    name: "search_subsidies",
+    arguments: { keyword: "デジタル", prefecture: "福岡", municipality: "久留米市", employees: 10 },
+  });
+  const out = res.structuredContent;
+  const kurume = out.results.find((r) => r.id === "a0WJ200000CDbpCMAT");
+  assert.ok(kurume);
+  assert.equal(kurume.employee_limits.find((c) => c.industries.includes("service")).max, 5);
+  assert.ok(kurume.warnings.some((w) => /depends on industry/.test(w)));
+  assert.ok(kurume.prerequisites.some((p) => p.text.includes("DX促進診断事業")));
+  assert.ok(out.notes.some((n) => n.includes("prerequisites")));
+});
+
+test("a 10-person service business does not get the Kurume program", async () => {
+  const { client } = await connect();
+  const res = await client.callTool({
+    name: "search_subsidies",
+    arguments: { keyword: "デジタル", prefecture: "福岡", municipality: "久留米市", employees: 10, industry: "service" },
+  });
+  assert.ok(!res.structuredContent.results.some((r) => r.title.includes("久留米市小規模事業者")));
+});
+
+test("a 10-person manufacturer gets the Kurume program without the industry warning", async () => {
+  const { client } = await connect();
+  const res = await client.callTool({
+    name: "search_subsidies",
+    arguments: { keyword: "デジタル", prefecture: "福岡", municipality: "久留米市", employees: 10, industry: "manufacturing_other" },
+  });
+  const kurume = res.structuredContent.results[0];
+  assert.equal(kurume.id, "a0WJ200000CDbpCMAT");
+  assert.ok(!kurume.warnings.some((w) => /depends on industry/.test(w)));
 });

@@ -1,4 +1,5 @@
-import { parseYen } from "./amount.js";
+import { parseEmployeeLimit, parseYen } from "./amount.js";
+import { detectPrerequisites, parseEmployeeCaps, prerequisiteWarnings, smallBusinessCaps } from "./eligibility.js";
 import { isGovernmentHost, normalizePrefecture, prefectureFromHost } from "./regions.js";
 import type { RobotsChecker } from "./robots.js";
 import { EXTRACTION_PROMPT, EXTRACTION_SCHEMA, type Extracted, type Notice, type SubsidyRecord } from "./schema.js";
@@ -103,6 +104,19 @@ export function normalizeExtracted(json: Extracted, url: string, now: Date): Sub
   const issuer = json.issuer?.trim() || null;
   const municipality = issuer?.match(/^(?:.{2,3}[都道府県])?(.+?[市町村区])/)?.[1] ?? null;
   const prefecture = prefectureFromHost(host);
+  const eligible = (json.eligible_applicants ?? []).map((s) => s.trim()).filter(Boolean);
+  const eligibleText = eligible.join("\n");
+  let caps = parseEmployeeCaps(eligibleText);
+  const employeeLimit = parseEmployeeLimit(eligibleText) ?? caps.find((c) => c.industries.length === 0)?.max ?? null;
+  if (!caps.length && employeeLimit === 20 && /小規模事業者/.test(`${json.title ?? ""}\n${eligibleText}`)) caps = smallBusinessCaps();
+  const prerequisites = [
+    ...(json.prerequisites ?? [])
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((t) => ({ text: t.length > 160 ? `${t.slice(0, 157)}...` : t, deadline: parseJapaneseDate(t) })),
+    ...detectPrerequisites(eligibleText),
+  ].filter((p, i, all) => all.findIndex((q) => q.text === p.text) === i);
+  warnings.push(...prerequisiteWarnings(prerequisites, today));
 
   return {
     id: url,
@@ -118,8 +132,10 @@ export function normalizeExtracted(json: Extracted, url: string, now: Date): Sub
     application_start: startDate,
     deadline: deadlineDate,
     days_left: deadlineDate ? daysUntil(deadlineDate, now) : null,
-    eligible_applicants: (json.eligible_applicants ?? []).map((s) => s.trim()).filter(Boolean),
-    employee_limit: null,
+    eligible_applicants: eligible,
+    employee_limit: employeeLimit,
+    employee_limits: caps,
+    prerequisites,
     amount: { max_yen: parseYen(json.max_amount), rate: json.subsidy_rate?.trim() || null, text: json.max_amount?.trim() || null },
     purpose: json.purpose?.trim() || null,
     contact: json.contact?.trim() || null,

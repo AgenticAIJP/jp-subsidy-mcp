@@ -20,6 +20,7 @@
       "include_national": true,
       "include_web": true,
       "web_extract": true,
+      "details": true,
       "limit": 5
     },
     "results": [
@@ -38,14 +39,43 @@
         "deadline": "2026-12-28T17:15:00+09:00",
         "days_left": 15,
         "eligible_applicants": [
+          "建設業 / 製造業 / 情報通信業 / 卸売業、小売業 / 宿泊業、飲食サービス業 / 生活関連サービス業、娯楽業 / サービス業（他に分類されないもの）",
           "従業員20名以下",
           "久留米市内に事業所を有する事業者",
           "従業員20人以下の小規模事業者"
         ],
         "employee_limit": 20,
+        "employee_limits": [
+          {
+            "industries": [],
+            "max": 20,
+            "text": "20人(商業又はサービス業に属する事業を主たる事業として営む者については、5人)以下",
+            "assumed": false
+          },
+          {
+            "industries": [
+              "wholesale",
+              "retail",
+              "service"
+            ],
+            "max": 5,
+            "text": "20人(商業又はサービス業に属する事業を主たる事業として営む者については、5人)以下",
+            "assumed": false
+          }
+        ],
+        "prerequisites": [
+          {
+            "text": "事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、デジタル技術を活用して業務効率化や経営課題の解決に取り組む事業を対象とします",
+            "deadline": null
+          },
+          {
+            "text": "(3)久留米市中小企業DX促進診断事業を利用していること",
+            "deadline": null
+          }
+        ],
         "amount": {
           "max_yen": 200000,
-          "rate": null,
+          "rate": "1/2",
           "text": "200,000円"
         },
         "purpose": "小規模事業者のデジタル化の取組に要する経費の一部を補助",
@@ -55,7 +85,10 @@
           "https://www.city.kurume.fukuoka.jp/1090sangyou/2020shoukougyou/3020joseiseido/files/DXtebiki0514.pdf"
         ],
         "attribution": "出典: Jグランツ（デジタル庁） / Source: jGrants, Digital Agency of Japan",
-        "warnings": []
+        "warnings": [
+          "Needs a step before applying (事前の手続きが必要): 事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、デジタル技術を活用して業務効率化や経営課題の解決に取り組む事業を対象とします / (3)久留米市中小企業DX促進診断事業を利用していること. If this step is closed or not done, the program may not be usable even before its deadline.",
+          "Employee cap depends on industry: 10 employees is over the cap of 5 for 卸売業・小売業・サービス業（宿泊業・娯楽業を除く）. Pass industry to check; 業種によっては対象外です（卸売業・小売業・サービス業（宿泊業・娯楽業を除く）は5人以下）。"
+        ]
       },
       {
         "id": "a0WJ200000CDWZ9MAP",
@@ -75,6 +108,8 @@
           "従業員数の制約なし"
         ],
         "employee_limit": null,
+        "employee_limits": [],
+        "prerequisites": [],
         "amount": {
           "max_yen": 17500000000,
           "rate": null,
@@ -100,6 +135,8 @@
         "error": null
       }
     },
-    "notes": []
+    "notes": [
+      "Some programs need a step before applying (see prerequisites). Check those first: they can close earlier than the deadline."
+    ]
   }
 }
