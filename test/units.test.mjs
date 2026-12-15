@@ -72,3 +72,27 @@ test("parseYen and parseEmployeeLimit", () => {
   assert.equal(parseEmployeeLimit("300名以下"), 300);
   assert.equal(parseEmployeeLimit("従業員数の制約なし"), null);
 });
+
+test("parseYenRange: a range gives its top as max and bottom as min", async () => {
+  const { parseYenRange, yenAmounts } = await import("../dist/amount.js");
+  assert.deepEqual(parseYenRange("5万円以上150万円未満、150万円以上450万円以下"), { min: 50000, max: 4500000 });
+  assert.deepEqual(parseYenRange("5万〜450万円"), { min: 50000, max: 4500000 });
+  assert.deepEqual(parseYenRange("1プロセス以上：5万円以上150万円未満／4プロセス以上：150万円以上450万円以下"), {
+    min: 50000,
+    max: 4500000,
+  });
+  assert.deepEqual(parseYenRange("20万円"), { min: null, max: 200000 });
+  assert.deepEqual(parseYenRange("対象経費50万円以上、上限20万円"), { min: null, max: 200000 }, "上限 wins");
+  assert.deepEqual(parseYenRange("補助率1/2"), { min: null, max: null });
+  assert.deepEqual(yenAmounts("4つ以上なら150万円"), [1500000], "counts without a unit are not money");
+});
+
+test("pickDeadline: the next round still open, or the last one when all have passed", async () => {
+  const { pickDeadline } = await import("../dist/time.js");
+  const rounds = ["7次締切 2026年12月2日（火）17:00", "8次締切 2027年1月7日（木）17:00"];
+  assert.deepEqual(pickDeadline(rounds, "2026-12-15"), { date: "2027-01-07", yearInferred: false });
+  assert.deepEqual(pickDeadline(rounds, "2026-11-01"), { date: "2026-12-02", yearInferred: false });
+  assert.deepEqual(pickDeadline(rounds, "2027-02-01"), { date: "2027-01-07", yearInferred: false });
+  assert.deepEqual(pickDeadline(["1月7日（木）17:00"], "2026-12-15"), { date: "2027-01-07", yearInferred: true });
+  assert.deepEqual(pickDeadline(["随時"], "2026-12-15"), { date: null, yearInferred: false });
+});

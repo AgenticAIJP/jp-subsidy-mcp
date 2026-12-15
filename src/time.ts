@@ -50,3 +50,32 @@ export function parseJapaneseDate(text: string | null | undefined): string | nul
   if (!y || !mo || !d || mo > 12 || d > 31) return null;
   return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
+
+/**
+ * Picks the deadline that matters from a page that lists several rounds (1次締切, 2次締切, ...):
+ * the nearest one on or after today, or the latest one when every round has passed.
+ * A date written without a year ("1月7日") is placed in the year that makes it nearest to today
+ * (from 6 months back to 6 months ahead), and the result says so.
+ */
+export function pickDeadline(texts: string[], todayJst: string): { date: string | null; yearInferred: boolean } {
+  const ty = Number(todayJst.slice(0, 4));
+  const found: Array<{ date: string; inferred: boolean }> = [];
+  for (const t of texts) {
+    const full = parseJapaneseDate(t);
+    if (full) {
+      found.push({ date: full, inferred: false });
+      continue;
+    }
+    const m = (t ?? "").normalize("NFKC").replace(/\s+/g, "").match(/(\d{1,2})月(\d{1,2})日/);
+    if (!m) continue;
+    const md = `${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+    const candidates = [ty - 1, ty, ty + 1].map((y) => `${y}-${md}`);
+    const dist = (d: string) => Math.abs(Date.parse(d) - Date.parse(todayJst));
+    const best = candidates.filter((d) => dist(d) <= 183 * 86_400_000).sort((a, b) => dist(a) - dist(b))[0];
+    if (best) found.push({ date: best, inferred: true });
+  }
+  if (!found.length) return { date: null, yearInferred: false };
+  const upcoming = found.filter((f) => f.date >= todayJst).sort((a, b) => a.date.localeCompare(b.date));
+  const pick = upcoming[0] ?? found.sort((a, b) => b.date.localeCompare(a.date))[0];
+  return { date: pick.date, yearInferred: pick.inferred };
+}

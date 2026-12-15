@@ -142,6 +142,7 @@ export function normalizeJGrants(item: JGrantsListItem | JGrantsDetail, now: Dat
     prerequisites,
     amount: {
       max_yen: max,
+      min_yen: null,
       rate: detail.subsidy_rate ?? null,
       text: max ? `${max.toLocaleString("ja-JP")}円` : null,
     },

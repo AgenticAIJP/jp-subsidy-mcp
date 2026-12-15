@@ -7,7 +7,7 @@ import { RobotsChecker } from "./robots.js";
 import { NoticeSchema, SourceStatusSchema, SubsidyRecordSchema, type SubsidyRecord } from "./schema.js";
 import { extractSubsidyPage, searchGovernmentPages, type FirecrawlLike, NOTICE_TERMS } from "./web.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 
 export interface ServerDeps {
   jgrants?: JGrantsClient;
@@ -47,7 +47,12 @@ export function mergeRecords(jg: SubsidyRecord[], web: SubsidyRecord[]): Subsidy
     j.related_urls.push(w.source_url);
     j.purpose = w.purpose ?? j.purpose; // jGrants use_purpose is a broad category; the page says what it pays for
     j.contact ??= w.contact;
-    j.amount = { ...j.amount, rate: j.amount.rate ?? w.amount.rate };
+    j.amount = {
+      ...j.amount,
+      max_yen: j.amount.max_yen ?? w.amount.max_yen,
+      min_yen: j.amount.min_yen ?? w.amount.min_yen,
+      rate: j.amount.rate ?? w.amount.rate,
+    };
     for (const e of w.eligible_applicants) if (!j.eligible_applicants.includes(e)) j.eligible_applicants.push(e);
     j.employee_limit ??= w.employee_limit;
     // Caps read from the program's own text beat the assumed 小規模事業者 definition.

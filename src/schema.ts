@@ -3,6 +3,7 @@ import { INDUSTRIES } from "./eligibility.js";
 
 export const AmountSchema = z.object({
   max_yen: z.number().nullable().describe("Upper limit in yen; null when the source gives no fixed cap"),
+  min_yen: z.number().nullable().describe("Lower limit in yen when the source gives a range, e.g. 50000 for 5万円〜450万円"),
   rate: z.string().nullable().describe("Subsidy rate as written, e.g. 1/2, 2/3"),
   text: z.string().nullable().describe("Amount as written on the source"),
 });
@@ -78,12 +79,22 @@ export const EXTRACTION_SCHEMA = {
     issuer: { type: "string", description: "Government body that runs it (実施主体), e.g. 久留米市 商工政策課" },
     application_start: { type: "string", description: "Start of the application period exactly as written (受付開始)" },
     deadline: { type: "string", description: "End of the application period exactly as written (申請期限・締切)" },
+    deadlines: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Every application deadline on the page, one per item, with its date as written, including each round " +
+        "(締切・締切日・受付期間・N次締切), e.g. \"8次締切 2027年1月7日（木）17:00\"",
+    },
     eligible_applicants: {
       type: "array",
       items: { type: "string" },
       description: "Who may apply (対象者・補助対象者), one condition per item, as written",
     },
-    max_amount: { type: "string", description: "Upper limit as written (補助上限額), e.g. 20万円" },
+    max_amount: {
+      type: "string",
+      description: "Amount as written (補助上限額・補助額), e.g. 20万円, or the whole range such as 5万円以上450万円以下",
+    },
     subsidy_rate: { type: "string", description: "Subsidy rate as written (補助率), e.g. 1/2" },
     purpose: { type: "string", description: "What it pays for, one sentence (対象経費・目的)" },
     contact: { type: "string", description: "Contact department and phone as written (問い合わせ先)" },
@@ -100,7 +111,9 @@ export const EXTRACTION_SCHEMA = {
 
 export const EXTRACTION_PROMPT =
   "This is a Japanese government page. Extract the subsidy facts exactly as written on the page. " +
-  "Do not guess or translate. Leave a field empty when the page does not state it.";
+  "Do not guess or translate. Leave a field empty when the page does not state it. " +
+  "When the page lists several application rounds or deadlines (1次締切, 2次締切, ...), put every one in deadlines. " +
+  "For an amount given as a range or by tier, copy the whole range into max_amount.";
 
 export type Extracted = {
   is_subsidy_page?: boolean;
@@ -108,6 +121,7 @@ export type Extracted = {
   issuer?: string;
   application_start?: string;
   deadline?: string;
+  deadlines?: string[];
   eligible_applicants?: string[];
   max_amount?: string;
   subsidy_rate?: string;

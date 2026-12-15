@@ -115,7 +115,7 @@ Self-hosted Firecrawl: set `FIRECRAWL_API_URL` instead of, or as well as, `FIREC
   "prerequisites": [                         // steps required before applying
     { "text": "事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、...", "deadline": null }
   ],
-  "amount": { "max_yen": 200000, "rate": "1/2", "text": "200,000円" },
+  "amount": { "max_yen": 200000, "min_yen": null, "rate": "1/2", "text": "200,000円" },
   "purpose": "小規模事業者のデジタル化の取組に要する経費の一部を補助",
   "source_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDbpCMAT",
   "related_urls": ["https://www.city.kurume.fukuoka.jp/.../DXtebiki0514.pdf"],
@@ -133,7 +133,9 @@ or use of a designated support program are listed in `prerequisites`, because th
 the application deadline. Always read the official guidelines before applying.
 
 Japanese dates are normalized, including the Reiwa calendar (`令和8年12月28日` → `2026-12-28`),
-and money text is parsed into yen (`20万円` → `200000`, `1億5,000万円` → `150000000`).
+and money text is parsed into yen (`20万円` → `200000`, `1億5,000万円` → `150000000`). A range such as
+`5万円以上450万円以下` gives `max_yen: 4500000` and `min_yen: 50000`. When a page lists several rounds
+(1次締切, 2次締切, ...), `deadline` is the next round still open, and a warning says so.
 
 ## How it behaves on other people's sites
 

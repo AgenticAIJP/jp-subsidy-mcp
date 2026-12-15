@@ -111,7 +111,7 @@ claude mcp add jp-subsidy -e FIRECRAWL_API_KEY=fc-YOUR_KEY -- node "$(pwd)/dist/
   "prerequisites": [                         // 申請前に必要な手続き
     { "text": "事前に久留米市中小企業DX促進診断事業によりアドバイザーの提案を受けたものであって、...", "deadline": null }
   ],
-  "amount": { "max_yen": 200000, "rate": "1/2", "text": "200,000円" },
+  "amount": { "max_yen": 200000, "min_yen": null, "rate": "1/2", "text": "200,000円" },
   "purpose": "小規模事業者のデジタル化の取組に要する経費の一部を補助",
   "source_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDbpCMAT",
   "related_urls": ["https://www.city.kurume.fukuoka.jp/.../DXtebiki0514.pdf"],
@@ -128,7 +128,9 @@ claude mcp add jp-subsidy -e FIRECRAWL_API_KEY=fc-YOUR_KEY -- node "$(pwd)/dist/
 締め切られることが多いため `prerequisites` に出します。申請前には必ず公式の募集要項を確認してください。
 
 和暦を含む日付（`令和8年12月28日` → `2026-12-28`）や金額の表記（`20万円` → `200000`、
-`1億5,000万円` → `150000000`）は自動で変換します。
+`1億5,000万円` → `150000000`）は自動で変換します。`5万円以上450万円以下` のような範囲は
+`max_yen: 4500000`、`min_yen: 50000` になります。1次締切・2次締切のように複数回の締切があるページでは、
+まだ間に合う直近の回を `deadline` にし、警告で知らせます。
 
 ## 他のサイトへの配慮
 

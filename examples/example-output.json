@@ -75,6 +75,7 @@
         ],
         "amount": {
           "max_yen": 200000,
+          "min_yen": null,
           "rate": "1/2",
           "text": "200,000円"
         },
@@ -112,6 +113,7 @@
         "prerequisites": [],
         "amount": {
           "max_yen": 17500000000,
+          "min_yen": null,
           "rate": null,
           "text": "17,500,000,000円"
         },

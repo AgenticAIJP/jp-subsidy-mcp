@@ -63,3 +63,36 @@ test("extract refuses pages robots.txt disallows and never calls Firecrawl", asy
   await assert.rejects(extractSubsidyPage(f, robots, "https://www.city.kurume.fukuoka.jp/x.pdf", NOW), /disallowed/);
   assert.equal(f.calls.scrape.length, 0);
 });
+
+test("a national page with several rounds and an amount range (test values, not recorded data)", async () => {
+  const { normalizeExtracted } = await import("../dist/web.js");
+  const { SubsidyRecordSchema } = await import("../dist/schema.js");
+  const r = normalizeExtracted(
+    {
+      is_subsidy_page: true,
+      title: "デジタル化・AI導入補助金 通常枠",
+      issuer: "独立行政法人中小企業基盤整備機構",
+      deadline: "",
+      deadlines: ["7次締切 2026年12月2日（火）17:00", "8次締切 2027年1月7日（木）17:00"],
+      max_amount: "1プロセス以上：5万円以上150万円未満／4プロセス以上：150万円以上450万円以下",
+      subsidy_rate: "1/2以内",
+    },
+    "https://it-shien.smrj.go.jp/applicant/subsidy/normal/",
+    new Date("2026-12-15T00:00:00Z"),
+  );
+  SubsidyRecordSchema.parse(r);
+  assert.equal(r.deadline, "2027-01-07");
+  assert.equal(r.days_left, 23);
+  assert.equal(r.status, "open");
+  assert.equal(r.area.scope, "national");
+  assert.equal(r.amount.max_yen, 4500000);
+  assert.equal(r.amount.min_yen, 50000);
+  assert.ok(r.warnings.some((w) => w.includes("2 deadlines")));
+  assert.ok(!r.warnings.some((w) => w.includes("not a recognized")), "smrj.go.jp is a government domain");
+});
+
+test("extraction schema asks for every round's deadline", async () => {
+  const { EXTRACTION_SCHEMA } = await import("../dist/schema.js");
+  assert.equal(EXTRACTION_SCHEMA.properties.deadlines.type, "array");
+  assert.match(EXTRACTION_SCHEMA.properties.deadlines.description, /次締切/);
+});

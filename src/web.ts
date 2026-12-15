@@ -1,9 +1,9 @@
-import { parseEmployeeLimit, parseYen } from "./amount.js";
+import { parseEmployeeLimit, parseYenRange } from "./amount.js";
 import { detectPrerequisites, parseEmployeeCaps, prerequisiteWarnings, smallBusinessCaps } from "./eligibility.js";
 import { isGovernmentHost, normalizePrefecture, prefectureFromHost } from "./regions.js";
 import type { RobotsChecker } from "./robots.js";
 import { EXTRACTION_PROMPT, EXTRACTION_SCHEMA, type Extracted, type Notice, type SubsidyRecord } from "./schema.js";
-import { daysUntil, parseJapaneseDate, toJstDate } from "./time.js";
+import { daysUntil, parseJapaneseDate, pickDeadline, toJstDate } from "./time.js";
 
 /** The slice of the Firecrawl JS SDK (`firecrawl` on npm) this server uses. */
 export interface FirecrawlLike {
@@ -93,10 +93,17 @@ export function normalizeExtracted(json: Extracted, url: string, now: Date): Sub
   const warnings: string[] = [];
   if (!isGovernmentHost(host)) warnings.push(`${host} is not a recognized Japanese government domain`);
   if (json.is_subsidy_page === false) warnings.push("The page may not describe a single subsidy");
-  const deadlineDate = parseJapaneseDate(json.deadline);
-  if (json.deadline && !deadlineDate) warnings.push(`Could not parse deadline: ${json.deadline}`);
-  const startDate = parseJapaneseDate(json.application_start);
   const today = toJstDate(now.toISOString())!;
+  // A page with several rounds (N次締切) lists them all; take the next one still open.
+  const deadlineTexts = [...(json.deadlines ?? []), json.deadline ?? ""].map((t) => t.trim()).filter(Boolean);
+  const picked = pickDeadline(deadlineTexts, today);
+  const deadlineDate = picked.date;
+  if (deadlineTexts.length && !deadlineDate) warnings.push(`Could not parse deadline: ${deadlineTexts.join(" / ")}`);
+  if (picked.yearInferred) warnings.push(`The page gives the deadline without a year; ${deadlineDate} is assumed`);
+  if ((json.deadlines?.length ?? 0) > 1) {
+    warnings.push(`The page lists ${json.deadlines!.length} deadlines (rounds); the next one is used. Check which round you can make.`);
+  }
+  const startDate = parseJapaneseDate(json.application_start);
   let status: SubsidyRecord["status"] = "unknown";
   if (deadlineDate && deadlineDate < today) status = "closed";
   else if (startDate && startDate > today) status = "upcoming";
@@ -104,6 +111,7 @@ export function normalizeExtracted(json: Extracted, url: string, now: Date): Sub
   const issuer = json.issuer?.trim() || null;
   const municipality = issuer?.match(/^(?:.{2,3}[都道府県])?(.+?[市町村区])/)?.[1] ?? null;
   const prefecture = prefectureFromHost(host);
+  const range = parseYenRange(json.max_amount);
   const eligible = (json.eligible_applicants ?? []).map((s) => s.trim()).filter(Boolean);
   const eligibleText = eligible.join("\n");
   let caps = parseEmployeeCaps(eligibleText);
@@ -136,7 +144,7 @@ export function normalizeExtracted(json: Extracted, url: string, now: Date): Sub
     employee_limit: employeeLimit,
     employee_limits: caps,
     prerequisites,
-    amount: { max_yen: parseYen(json.max_amount), rate: json.subsidy_rate?.trim() || null, text: json.max_amount?.trim() || null },
+    amount: { max_yen: range.max, min_yen: range.min, rate: json.subsidy_rate?.trim() || null, text: json.max_amount?.trim() || null },
     purpose: json.purpose?.trim() || null,
     contact: json.contact?.trim() || null,
     source_url: url,
