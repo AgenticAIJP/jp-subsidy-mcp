@@ -1,0 +1,10 @@
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+const t = new StdioClientTransport({ command: "node", args: [process.argv[2]], env: { PATH: process.env.PATH } });
+const c = new Client({ name: "smoke", version: "0" });
+await c.connect(t);
+const { tools } = await c.listTools();
+console.log("tools:", tools.map((x) => x.name).join(", "));
+const r = await c.callTool({ name: "search_local_notices", arguments: { keyword: "DX" } });
+console.log("no-key notice:", r.structuredContent.notes[0].slice(0, 60));
+await c.close();

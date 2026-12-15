@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "type": "https://developers.digital.go.jp/documents/jgrants/api/",
+    "resultset": { "count": 1 }
+  },
+  "result": [
+    {
+      "id": "a0WJ200000CDMSsMAP",
+      "name": "S-00006444",
+      "title": "デジタル証券（セキュリティトークン）市場拡大促進事業補助金",
+      "subsidy_catch_phrase": "セキュリティトークンの先進的な取組を支援します",
+      "detail": "<p>発行体や投資家にとって付加価値の高いセキュリティトークンの先進的な取組を支援し、健全な市場とユースケースの創出、国際金融都市・東京の機能強化を図ります。</p><p>補助対象経費：プラットフォーム利用料、専門家への相談費用、システム開発費等</p><p>問い合わせ先：東京都 産業労働局 国際金融都市推進課</p>",
+      "use_purpose": "新たな事業を行いたい",
+      "industry": "金融業、保険業",
+      "target_area_search": "東京都",
+      "target_area_detail": "東京都内に本店又は支店の登記があること",
+      "subsidy_max_limit": 7500000,
+      "subsidy_rate": "1/2",
+      "acceptance_start_datetime": "2026-04-09T15:00:00.000Z",
+      "acceptance_end_datetime": "2027-01-29T14:59:00.000Z",
+      "project_end_deadline": "2027-03-31T14:59:00.000Z",
+      "target_number_of_employees": "従業員数の制約なし",
+      "request_reception_presence": "有",
+      "is_enable_multiple_request": true,
+      "front_subsidy_detail_page_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDMSsMAP",
+      "application_guidelines": [{ "name": "募集要領.pdf", "data": "<base64 omitted in fixture>" }],
+      "outline_of_grant": [],
+      "application_form": []
+    }
+  ]
+}

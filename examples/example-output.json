@@ -1,0 +1,105 @@
+{
+  "request": {
+    "tool": "search_subsidies",
+    "arguments": {
+      "keyword": "デジタル",
+      "prefecture": "福岡",
+      "municipality": "久留米市",
+      "employees": 10,
+      "limit": 5
+    },
+    "clock": "2026-12-13T00:00:00.000Z"
+  },
+  "response": {
+    "query": {
+      "keyword": "デジタル",
+      "prefecture": "福岡県",
+      "municipality": "久留米市",
+      "employees": 10,
+      "accepting_only": true,
+      "include_national": true,
+      "include_web": true,
+      "web_extract": true,
+      "limit": 5
+    },
+    "results": [
+      {
+        "id": "a0WJ200000CDbpCMAT",
+        "source": "jgrants",
+        "title": "【久留米市】久留米市小規模事業者デジタル化支援補助金（令和８年度）",
+        "issuer": "久留米市",
+        "area": {
+          "prefecture": "福岡県",
+          "municipality": "久留米市",
+          "scope": "municipality"
+        },
+        "status": "open",
+        "application_start": "2026-06-24T08:30:00+09:00",
+        "deadline": "2026-12-28T17:15:00+09:00",
+        "days_left": 15,
+        "eligible_applicants": [
+          "従業員20名以下",
+          "久留米市内に事業所を有する事業者",
+          "従業員20人以下の小規模事業者"
+        ],
+        "employee_limit": 20,
+        "amount": {
+          "max_yen": 200000,
+          "rate": null,
+          "text": "200,000円"
+        },
+        "purpose": "小規模事業者のデジタル化の取組に要する経費の一部を補助",
+        "contact": null,
+        "source_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDbpCMAT",
+        "related_urls": [
+          "https://www.city.kurume.fukuoka.jp/1090sangyou/2020shoukougyou/3020joseiseido/files/DXtebiki0514.pdf"
+        ],
+        "attribution": "出典: Jグランツ（デジタル庁） / Source: jGrants, Digital Agency of Japan",
+        "warnings": []
+      },
+      {
+        "id": "a0WJ200000CDWZ9MAP",
+        "source": "jgrants",
+        "title": "令和７年度補正予算　商用車等の電動化促進事業",
+        "issuer": null,
+        "area": {
+          "prefecture": null,
+          "municipality": null,
+          "scope": "national"
+        },
+        "status": "open",
+        "application_start": "2026-04-24T14:00:00+09:00",
+        "deadline": "2027-01-15T23:59:00+09:00",
+        "days_left": 33,
+        "eligible_applicants": [
+          "従業員数の制約なし"
+        ],
+        "employee_limit": null,
+        "amount": {
+          "max_yen": 17500000000,
+          "rate": null,
+          "text": "17,500,000,000円"
+        },
+        "purpose": null,
+        "contact": null,
+        "source_url": "https://www.jgrants-portal.go.jp/subsidy/a0WJ200000CDWZ9MAP",
+        "related_urls": [],
+        "attribution": "出典: Jグランツ（デジタル庁） / Source: jGrants, Digital Agency of Japan",
+        "warnings": []
+      }
+    ],
+    "sources": {
+      "jgrants": {
+        "used": true,
+        "count": 3,
+        "error": null
+      },
+      "web": {
+        "used": true,
+        "count": 1,
+        "error": null
+      }
+    },
+    "notes": []
+  }
+}

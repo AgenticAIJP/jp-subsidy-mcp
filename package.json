@@ -1,0 +1,53 @@
+{
+  "name": "jp-subsidy-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that finds Japanese national and local-government (自治体) subsidies and public notices, returning structured JSON. jGrants public API + Firecrawl.",
+  "homepage": "https://github.com/AgenticAIJP/jp-subsidy-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AgenticAIJP/jp-subsidy-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AgenticAIJP/jp-subsidy-mcp/issues"
+  },
+  "type": "module",
+  "bin": {
+    "jp-subsidy-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.ja.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc && chmod 755 dist/index.js",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "demo": "npm run build && node scripts/demo.mjs",
+    "start": "node dist/index.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "firecrawl",
+    "japan",
+    "subsidy",
+    "補助金",
+    "自治体",
+    "jgrants",
+    "claude"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "firecrawl": "4.59.0",
+    "zod": "~4.2.1"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

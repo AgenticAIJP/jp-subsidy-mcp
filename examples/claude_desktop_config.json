@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "jp-subsidy": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/jp-subsidy-mcp/dist/index.js"],
+      "env": {
+        "FIRECRAWL_API_KEY": "fc-YOUR_KEY"
+      }
+    }
+  }
+}

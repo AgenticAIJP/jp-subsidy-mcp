@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /cgi-bin/
+Allow: /1090sangyou/
+
+User-agent: BadBot
+Disallow: /

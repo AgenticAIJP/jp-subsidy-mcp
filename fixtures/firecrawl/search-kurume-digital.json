@@ -1,0 +1,10 @@
+{
+  "web": [
+    { "url": "https://hojyokin-portal.jp/subsidies/80467", "title": "福岡県久留米市:「久留米市小規模事業者デジタル化支援補助金」(令和8年度)", "description": "補助金ポータルによる紹介ページ", "position": 1 },
+    { "url": "https://www.city.kurume.fukuoka.jp/1090sangyou/2020shoukougyou/3020joseiseido/files/DXtebiki0514.pdf", "title": "久留米市小規模事業者デジタル化支援補助金 申請の手引き", "description": "久留米市内の小規模事業者がデジタル化に取り組む経費の一部を補助します。", "position": 2 },
+    { "url": "https://atsoho.com/jgrants/detail/a0WJ200000CDbpCMAT", "title": "久留米市小規模事業者デジタル化支援補助金", "description": "jGrants掲載情報のまとめ", "position": 3 },
+    { "url": "https://www.city.kurume.fukuoka.jp/1090sangyou/2020shoukougyou/3020joseiseido/files/R8senntann-chirashi.pdf", "title": "R8 先端設備等導入 チラシ", "description": "久留米市 商工業 助成制度", "position": 4 },
+    { "url": "https://www.kyushu.meti.go.jp/seisaku/chusho/shokibo/40-54.pdf", "title": "九州経済産業局 小規模事業者支援", "description": "九州経済産業局の資料", "position": 5 },
+    { "url": "https://www.pref.saga.lg.jp/kiji00399999/index.html", "title": "佐賀県 デジタル化補助金", "description": "佐賀県の制度（他県のため除外される想定）", "position": 6 }
+  ]
+}
